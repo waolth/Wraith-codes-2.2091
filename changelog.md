@@ -1,3 +1,6 @@
+# 1.5.1
+- Updated for Geometry Dash 2.2091 and Geode v6.1.0.
+
 # 1.5.0
 - Adjusted popup to look as good as possible
 - Added more sources

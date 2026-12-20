@@ -23,12 +23,20 @@ protected:
 
     bool isCodeClaimed(std::string const& key) {
         auto* gsm = GameStatsManager::sharedState();
+        auto it = codes.find(key);
         if (gsm && gsm->m_wraithChests) {
             if (gsm->m_wraithChests->objectForKey(key)) return true;
-            auto it = codes.find(key);
             if (it != codes.end()) {
                 auto const& saveKey = std::get<2>(it->second);
                 if (!saveKey.empty() && gsm->m_wraithChests->objectForKey(saveKey)) return true;
+            }
+        }
+        if (it != codes.end()) {
+            auto const& code = std::get<1>(it->second);
+            if (utils::string::equalsIgnoreCase(code, "shrimple")) {
+                if (auto* gm = GameManager::sharedState(); gm && gm->isIconUnlocked(107, IconType::Ship)) {
+                    return true;
+                }
             }
         }
         return Mod::get()->getSavedValue<bool>(key, false);
@@ -180,7 +188,7 @@ protected:
 
         m_listener.spawn(
             req.get(url),
-            [this](web::WebResponse res) {
+            [this, codesSecret, soggy](web::WebResponse res) {
                 auto body = res.string().unwrapOr("");
                 auto parsed = matjson::parse(body);
                 if (!parsed) {
@@ -189,6 +197,7 @@ protected:
                 }
                 auto json = parsed.unwrap();
                 codes.clear();
+                bool hasShrimple = false;
                 if (json.isObject()) {
                     for (auto const& [key, val] : json) {
                         auto arrRes = val.as<std::vector<matjson::Value>>();
@@ -197,8 +206,12 @@ protected:
                         std::string code    = arr.size() > 0 ? arr[0].asString().unwrapOr("") : "";
                         std::string reward  = arr.size() > 1 ? arr[1].asString().unwrapOr("") : "";
                         std::string saveKey = arr.size() > 2 ? arr[2].asString().unwrapOr("") : "";
+                        if (utils::string::equalsIgnoreCase(code, "shrimple")) hasShrimple = true;
                         codes[key] = std::make_tuple(reward, code, saveKey);
                     }
+                }
+                if (!codesSecret && !soggy && !hasShrimple) {
+                    codes["shrimple"] = std::make_tuple(std::string("Ship 107"), std::string("shrimple"), std::string("o_secret_76"));
                 }
                 rebuildIndex();
                 m_currentPage = 0;
